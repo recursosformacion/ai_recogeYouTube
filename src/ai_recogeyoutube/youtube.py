@@ -8,6 +8,7 @@ import httpx
 from .models import YouTubeCandidate
 
 BASE_URL = "https://www.googleapis.com/youtube/v3"
+MUSIC_TOPIC_ID = "/m/04rlf"  # Tema raíz "Música" (todos los géneros) en YouTube Data API v3
 
 
 class YouTubeAPIError(RuntimeError):
@@ -21,16 +22,24 @@ class YouTubeClient:
         self._api_key = api_key
         self._timeout = timeout
 
-    def search_videos(self, query: str, max_results: int = 25) -> list[YouTubeCandidate]:
+    def search_videos(
+        self,
+        query: str,
+        max_results: int = 25,
+        *,
+        topic_id: str | None = MUSIC_TOPIC_ID,
+    ) -> list[YouTubeCandidate]:
         """Search public video metadata and return normalized candidates."""
         max_results = min(max(max_results, 1), 50)
-        params = {
+        params: dict[str, Any] = {
             "part": "snippet",
             "type": "video",
             "q": query,
             "maxResults": max_results,
             "key": self._api_key,
         }
+        if topic_id:
+            params["topicId"] = topic_id
         try:
             response = httpx.get(
                 f"{BASE_URL}/search", params=params, timeout=self._timeout
